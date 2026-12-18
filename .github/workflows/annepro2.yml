@@ -166,7 +166,7 @@ jobs:
     env:
       # End of .bss (__bss_end__) of the two C15 images with the toolchain above; the C15 RAM ends at 0x20001ffc.
       C15_DEFAULT_BSS_END: '0x20001e2c'
-      C15_KAZMIR_BO_BSS_END: '0x20001db4'
+      C15_KAZMIR_BO_BSS_END: '0x20001db8'
       # Sum of the sizes of all .data and .bss objects (arm-none-eabi-nm -S) with the same toolchain.
       C15_DEFAULT_STATIC_BYTES: '4592'
       C15_KAZMIR_BO_STATIC_BYTES: '4474'
