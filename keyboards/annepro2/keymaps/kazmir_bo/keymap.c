@@ -49,11 +49,14 @@ const uint16_t keymaps[][MATRIX_ROWS][MATRIX_COLS] = {
      * KC_AP_LED_NEXT_INTENSITY dims on the LED MCU: each press takes another 30 off every colour channel (7 steps; the
      * 8th press gives full brightness again), on top of the rgb_matrix brightness of KC_AP_RGB_VAD/VAI. It applies to
      * the whole board at once, the Caps Lock key included, shifts mixed colours, and is forgotten when the LED MCU
-     * loses power. */
+     * loses power.
+     * Mouse keys (C18 only, rules.mk) sit on the left hand, like the arrows of FN1: W A S D move the cursor, Q and E
+     * are the left and right button, R and F the wheel. They work over USB only: the Bluetooth MCU has no mouse
+     * report, so over Bluetooth they send nothing. */
     [FN2] = LAYOUT_60_ansi(
         QK_BOOT, KC_AP2_BT1, KC_AP2_BT2, KC_AP2_BT3, KC_AP2_BT4, KC_AP2_BT_UNPAIR, KC_AP2_USB, KC_AP_LED_NEXT_INTENSITY, KC_AP2_BATT, KC_AP_RGB_MOD, KC_AP_RGB_TOG, KC_AP_RGB_VAD, KC_AP_RGB_VAI, RM_SPDU,
-        _______, _______, _______, _______, _______, _______, _______, _______, _______, _______, _______, _______, _______, _______,
-        _______, _______,    _______,    _______,    _______,    _______,          _______,    _______, _______, _______,       _______,       _______,       _______,
+        _______, MS_BTN1,    MS_UP,      MS_BTN2,    MS_WHLU,    _______,          _______,    _______, _______, _______,       _______,       _______,       _______,       _______,
+        _______, MS_LEFT,    MS_DOWN,    MS_RGHT,    MS_WHLD,    _______,          _______,    _______, _______, _______,       _______,       _______,       _______,
         _______,             _______,    _______,    _______,    _______,          _______,    _______, _______, _______,       _______,       _______,       _______,
         _______, _______,    _______,                                              _______,                      _______,       MO(FN1),       MO(FN2),       _______
     ),
