@@ -39,7 +39,7 @@ Odpowiednik `KC_BL_BATT` z oryginału. Mierzy baterię i pokazuje poziom (liczon
 |---|---|
 | `11 01` | oryginał wysyła ją dopiero po upływie limitu snu (wybudzenie przez RTC); w BLE odsuwa o 500 ms zwolnienie blokady snu; port nie ma odpowiednika tego snu |
 | `50 07` (tryb kierownicy poza USB) | BLE 2.05 ignoruje tę ramkę; port nie obsługuje akcelerometru |
-| `60 04` (mysz wirtualna) | BLE 2.05 w praktyce ją ignoruje (kod konwersji na raport ID 4 jest nieosiągalny); port nie ma myszy wirtualnej |
+| `60 04` (mysz wirtualna) | BLE 2.05 w praktyce ją ignoruje (kod konwersji na raport ID 4 jest nieosiągalny); port wysyła `60 04` z raportem myszy tylko z `AP2_BLE_MOUSE`, dla obrazu BLE załatanego według §7 |
 | Kanał producenta (raport HID ID 2) | służy konfiguracji z ObinsKit po BLE; QMK ma własne mechanizmy |
 | Wgrywanie obrazu BLE | bootloader zgłasza dla BLE bazę 0x4000, ale nie wiadomo, jak odpowiada ona adresowi fizycznemu flash CC254x (`06-obinskit-i-bootloader.md` §6); nie testowano |
 
@@ -48,6 +48,7 @@ Odpowiednik `KC_BL_BATT` z oryginału. Mierzy baterię i pokazuje poziom (liczon
 - Włączone opcje: `AP2_BLE_SLOT_TAP_HOLD` (z domyślnym czasem 500 ms) oraz, tylko na C18, `AP2_BT_SWITCH` (gdy płytka definiuje `AP2_HAS_BT_SWITCH`), `AP2_BLE_BATTERY` (`AP2_HAS_BATTERY_ADC`) i `AP2_BLE_SERIAL` (`AP2_DEVICE_RECORD_ADDR`). Na C15 przełącznika nie ma (48-pinowy MCU nie ma PC10), a z włączoną opcją keymapa przekraczała tam pamięć RAM o 12 B.
 - Warstwa `FN2`: sloty BLE na `1`-`4`, `KC_AP2_USB` na `6`, `KC_AP_LED_NEXT_INTENSITY` na `7`, `KC_AP2_BATT` na `8`. `KC_AP2_BT_UNPAIR` na `5`; działa dopiero po przytrzymaniu 3 s, bo kasuje bondy wszystkich slotów (ponowne parowanie slotu zastępuje tylko jego bond). `QK_BOOT` na `Esc` działa dopiero po przytrzymaniu `Esc` (wciśniętego na `FN2`) przez 1 s (`BOOT_HOLD_MS` w `keymap.c`; po wciśnięciu `Esc` klawisz `FN2` można puścić), żeby przetoczenie z klawisza Menu na `Esc` nie wprowadzało klawiatury w IAP. `KC_AP_LED_NEXT_INTENSITY` przyciemnia po stronie układu LED: każde naciśnięcie odejmuje 30 od każdego kanału koloru (7 stopni, ósme naciśnięcie przywraca pełną jasność), niezależnie od jasności rgb_matrix ustawianej `KC_AP_RGB_VAD` i `KC_AP_RGB_VAI` (oba przyciemnienia się sumują); zmienia też odcień kolorów mieszanych, a poziom ginie, gdy układ LED traci zasilanie.
 - Warstwa `FN1`: jasność ekranu na `M` (w dół) i `,` (w górę).
+- Mousekeys na `FN2`, tylko na C18 (`MOUSEKEY_ENABLE` w `rules.mk` zależnie od `KEYBOARD`; na C15 zabrakłoby RAM-u): `W` `A` `S` `D` ruch kursora, `Q` lewy i `E` prawy przycisk, `R` kółko w górę, `F` w dół. Fabryczny BLE 2.05 nie ma raportu myszy (`05-ble.md` §6), więc po Bluetooth działają tylko z firmware BLE załatanym według §7; keymapa włącza `AP2_BLE_MOUSE` (ramki `60 04`, fabryczny BLE je pomija).
 - Caps Lock przytrzymany działa jako `FN1` po 250 ms (`CAPS_FN1_TAPPING_TERM`); pozostałe klawisze mają `TAPPING_TERM` 100 ms.
 - Klawisz Menu (`LT(FN2, KC_APP)`) wysyła `KC_APP` tylko przy tapnięciu krótszym niż 100 ms; dłuższe samo naciśnięcie nic nie wysyła. Przy `HOLD_ON_OTHER_KEY_PRESS` dłuższy czas dla tego klawisza (np. 250 ms w `get_tapping_term()`) nie opóźniłby żadnego klawisza, tylko kolor warstwy FN2 pojawiałby się później.
 - Debounce: `sym_defer_pk`, 20 ms na obu zboczach (`a7eb48fa3b`, `7c6dd49603`), z powodu drgań przełącznika W. Ustawiono go, gdy macierz była skanowana około 200 razy na sekundę (§6, PR #26573); czy po przyspieszeniu skanu wystarczy krótszy czas, nie sprawdzano.
@@ -174,3 +175,33 @@ Archiwalne patche z pierwszej wersji zmian (2026-10-14) i kopie plików sprzed n
 | CI | `.github/workflows/annepro2.yml` („Anne Pro 2 CI”), przy każdym pushu do `master`, każdym pull requeście i na żądanie: testy na komputerze z `AP2_TEST_WERROR=1` (runner `ubuntu-24.04`), `qmk lint --strict` dla siedmiu keymap, zgodność pinów `board.c` z `keyboard.json`, pięć buildów C18 i dwa buildy C15 bez ostrzeżeń oraz kontrola, że statyczny RAM C15 nie rośnie (`__bss_end__` `0x20001e2c` i `0x20001db4`, suma obiektów statycznych 4592 i 4474 B); buildy powstają w obrazie `qmk_cli` z `arm-none-eabi-gcc` 15.2.0, innym zestawem niż w §5 i niż u właściciela, i nie są do wgrywania; akcje przypięte po commicie, uprawnienia tylko do odczytu; nie sprawdzono, czy Actions są włączone w forku, i żaden przebieg się jeszcze nie odbył |
 | zostawione właścicielowi | mniejszy bufor odbiorczy protokołu LED w `protocol.c` (do 16 bajtów treści, 48 B RAM-u mniej; dłuższy komunikat z innego firmware układu LED byłby wtedy dzielony); `ap2_led_status_t` tylko z polami `matrix_enabled` i `is_reactive`; które z workflowów upstreamu, działających też w forku (między innymi `stale.yml`, który zamyka stare issues i pull requesty), wyłączyć |
 | dokumenty | poprawki z przeglądu dokumentów: zapisy wgrań z 2026-11-06 i 2026-11-13 w `08-testy-na-sprzecie.md` §1, stan funkcji z tych obrazów w §2, przytrzymanie slotu w historii (§6), runda z 2026-11-16 jako §6.1, odnośniki i spis plików; w `readme.md` firmware Shine na układzie LED, przykład z `EXTRAFLAGS`, czas wysłania pierwszego poziomu baterii i narzędzia potrzebne do testów |
+
+## 7. Mysz po Bluetooth: łatka BLE 2.05 (2026-12-18)
+
+Fabryczny BLE 2.05 nie ma raportu myszy, a grupę poleceń `0x60` pomija (§2, `05-ble.md` §4.3, §6). `tools/ble_mouse_patch.py` robi z obrazu `ap2_c18_0205_ble.bin` (SHA-256 `52dc5c65...cb92`, skrypt sprawdza całą sumę) obraz z raportem wejściowym ID 5: przyciski (8 bitów), X, Y, kółko i przesunięcie poziome (AC Pan), po 8 bitów ze znakiem. Port wysyła go z `AP2_BLE_MOUSE` jako `60 04 <5 B>` (`ap2_ble_mouse()` w `annepro2_ble.c`). Obrazu nie ma w repozytorium (firmware Obins); skrypt czyta go z pliku.
+
+Zmiany w obrazie [O, z bajtów i listingu]:
+
+| Miejsce | Zmiana |
+|---|---|
+| bank 4, plik+0x1F500 (`4:9500`) | 519 B nowego kodu i stałych w wolnym obszarze 0xFF za końcem treści (plik+0x1F481); strony SNV to 0x7D i 0x7E (`3:8E44`-`3:8E4F`), poza nim |
+| stub `0:4AFB` | cel `0:7F32` zamieniony na `4:9500`; do stubu nie ma w obrazie żadnego odwołania (wywołania, adresu w danych ani pary bajtów w operandach) [O], więc nic innego go nie woła [I] |
+| `3:E7E3` | `HidKbd_AddService` woła nowy kod zamiast `GATTServApp_RegisterService(X:1971, 37, ...)` |
+| `3:E95D` | tamże zamiast `HidDev_RegisterReports(9, X:0CA9)` |
+| `X:1878`+36 (plik+0x2DA) | w tablicy poleceń grupa `0x60` dostaje stub `0:4AFB` (był wskaźnik 0) |
+| `X:1955` (plik+0x392) | długość Report Map 149 na 212 B |
+| plik+0x90 | CRC-16/XMODEM przeliczone według reguły z `05-ble.md` §2 |
+
+Nowy kod przy starcie buduje w RAM-ie, w `X:1B00`-`X:1D8B`, do którego obraz nie ma odwołań (dane inicjujące kończą się na `X:1AF9`, a `X:1F00`-`X:1FFF` to lustro IDATA): kopię 37 atrybutów usługi HID z czterema nowymi (deklaracja charakterystyki, Report 0x2A4D z uprawnieniami jak raport ID 1, CCCD, Report Reference `05 01`), Report Map z mapą fabryczną i kolekcją myszy oraz tablicę raportów HidDev z dziesiątym wpisem. Po rejestracji kopiuje nadane uchwyty z powrotem do tablicy fabrycznej, bo `HidKbd_AddService` czyta je stamtąd. Gdy zabraknie pamięci na tablicę CCCD (`osal_mem_alloc`), rejestruje usługę fabryczną bez myszy.
+
+Sprawdzone tylko na komputerze: `tools/ble_mouse_check.py` wykonuje nowy kod w emulatorze 8051 z modelami funkcji stosu i sprawdza tablice, uchwyty, Report Map, wpis raportu i wywołanie `HidDev_Report(5, 1, 5, dane)` dla `60 04`.
+
+Na sprzęcie (Sebastian, 2026-12-18): obraz wgrany przez `annepro2_tools -t ble`, po usunięciu parowania i ponownym sparowaniu z Linuksem (yggdrasil, BlueZ) pisanie i mysz (`FN2` + `WASD`) po Bluetooth działają. Mysz działa dopiero z buildem QMK z `AP2_BLE_MOUSE`: sama łatka BLE nic nie da, jeśli główny MCU ma starszy firmware, bo ten nie wysyła `60 04`. Zaraz po wgraniu łatki `bluetoothd` na hoście raz padł; po restarcie usługi i nowym parowaniu problem nie wrócił, przyczyny nie ustalono [N].
+
+Nie sprawdzono na układzie [N]:
+
+- czy Windows i Android przyjmą drugą kolekcję w Report Map i raport ID 5 (Linux przyjmuje); po wgraniu host musi usunąć parowanie i sparować klawiaturę od nowa, bo trzyma stary opis usług GATT;
+- czy bond zapamięta włączone powiadomienia nowego raportu: rekord CCCD bonda ma w SNV 18 B (`05-ble.md` §8), czyli miejsce na kilka CCCD, a nowy jest kolejny; jeśli się nie zmieści, mysz może nie działać po ponownym połączeniu, aż do nowego parowania;
+- czy RAM `X:1B00`-`X:1D8B` jest naprawdę wolny (brak odwołań w obrazie to wniosek [I], nie pomiar).
+
+Wgrywanie: ObinsKit wgrywa obraz BLE tak samo jak AnnePro2-Tools, czyli kasuje pod bazą z bootloadera (0x4000) i zapisuje po 32 B (`06-obinskit-i-bootloader.md` §4), a AnnePro2-Tools wgrało obraz z łatką bez problemu (2026-12-18). Jeśli nowy obraz zawiesi układ BLE przy starcie, zanim ten zacznie obsługiwać UART, to powrót do fabrycznego `ap2_c18_0205_ble.bin` tą samą drogą zależy od tego, czy bootloader BLE sam przechodzi w IAP, czego nie ustalono (`10-niewiadome.md` §4); w najgorszym razie zostaje programator CC Debugger.

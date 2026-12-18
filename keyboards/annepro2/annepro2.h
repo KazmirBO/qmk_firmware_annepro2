@@ -69,6 +69,7 @@ enum {
     BLE_CMD_KEYBOARD = 0x10,
     BLE_CMD_LED      = 0x20, /* the BLE MCU reports host state with this group */
     BLE_CMD_BLE      = 0x40,
+    BLE_CMD_MOUSE    = 0x60, /* ignored by the stock BLE 2.05; AP2_BLE_MOUSE */
 };
 
 /* Sub-commands (byte 9) seen in frames from the BLE MCU. */

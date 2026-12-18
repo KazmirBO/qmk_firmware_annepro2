@@ -198,12 +198,25 @@ static void case_reports(void) {
     d->send_extra(&sys);
     CHECK_EQ(SD1.tx_len, 0);
 
+#ifdef AP2_BLE_MOUSE
+    CASE("mouse report: 60 04 with buttons, x, y, wheel and pan");
+    report_mouse_t m;
+    memset(&m, 0, sizeof(m));
+    m.buttons = 0x05;
+    m.x       = 5;
+    m.y       = -3;
+    m.v       = 1;
+    m.h       = -127;
+    d->send_mouse(&m);
+    EXPECT_TX("mouse", 0x7b, 0x12, 0x53, 0x00, 0x07, 0x00, 0x00, 0x7d, 0x60, 0x04, 0x05, 0x05, 0xfd, 0x01, 0x81);
+#else
     CASE("mouse report is not sent");
     report_mouse_t m;
     memset(&m, 0, sizeof(m));
     m.x = 5;
     d->send_mouse(&m);
     CHECK_EQ(SD1.tx_len, 0);
+#endif
 
     CASE("no NKRO sender: QMK sends the 6 key report");
     CHECK(d->send_nkro == NULL);
