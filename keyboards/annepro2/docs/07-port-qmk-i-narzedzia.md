@@ -194,10 +194,14 @@ Zmiany w obrazie [O, z bajtów i listingu]:
 
 Nowy kod przy starcie buduje w RAM-ie, w `X:1B00`-`X:1D8B`, do którego obraz nie ma odwołań (dane inicjujące kończą się na `X:1AF9`, a `X:1F00`-`X:1FFF` to lustro IDATA): kopię 37 atrybutów usługi HID z czterema nowymi (deklaracja charakterystyki, Report 0x2A4D z uprawnieniami jak raport ID 1, CCCD, Report Reference `05 01`), Report Map z mapą fabryczną i kolekcją myszy oraz tablicę raportów HidDev z dziesiątym wpisem. Po rejestracji kopiuje nadane uchwyty z powrotem do tablicy fabrycznej, bo `HidKbd_AddService` czyta je stamtąd. Gdy zabraknie pamięci na tablicę CCCD (`osal_mem_alloc`), rejestruje usługę fabryczną bez myszy.
 
-Sprawdzone tylko na komputerze: `tools/ble_mouse_check.py` wykonuje nowy kod w emulatorze 8051 z modelami funkcji stosu i sprawdza tablice, uchwyty, Report Map, wpis raportu i wywołanie `HidDev_Report(5, 1, 5, dane)` dla `60 04`. Nie sprawdzono na układzie [N]:
+Sprawdzone tylko na komputerze: `tools/ble_mouse_check.py` wykonuje nowy kod w emulatorze 8051 z modelami funkcji stosu i sprawdza tablice, uchwyty, Report Map, wpis raportu i wywołanie `HidDev_Report(5, 1, 5, dane)` dla `60 04`.
 
-- czy Windows, Linux i Android przyjmą drugą kolekcję w Report Map i raport ID 5; po wgraniu host musi usunąć parowanie i sparować klawiaturę od nowa, bo trzyma stary opis usług GATT;
+Na sprzęcie (Sebastian, 2026-12-18): obraz wgrany przez `annepro2_tools -t ble`, po usunięciu parowania i ponownym sparowaniu z Linuksem (yggdrasil, BlueZ) pisanie i mysz (`FN2` + `WASD`) po Bluetooth działają. Mysz działa dopiero z buildem QMK z `AP2_BLE_MOUSE`: sama łatka BLE nic nie da, jeśli główny MCU ma starszy firmware, bo ten nie wysyła `60 04`. Zaraz po wgraniu łatki `bluetoothd` na hoście raz padł; po restarcie usługi i nowym parowaniu problem nie wrócił, przyczyny nie ustalono [N].
+
+Nie sprawdzono na układzie [N]:
+
+- czy Windows i Android przyjmą drugą kolekcję w Report Map i raport ID 5 (Linux przyjmuje); po wgraniu host musi usunąć parowanie i sparować klawiaturę od nowa, bo trzyma stary opis usług GATT;
 - czy bond zapamięta włączone powiadomienia nowego raportu: rekord CCCD bonda ma w SNV 18 B (`05-ble.md` §8), czyli miejsce na kilka CCCD, a nowy jest kolejny; jeśli się nie zmieści, mysz może nie działać po ponownym połączeniu, aż do nowego parowania;
 - czy RAM `X:1B00`-`X:1D8B` jest naprawdę wolny (brak odwołań w obrazie to wniosek [I], nie pomiar).
 
-Wgrywanie: ObinsKit wgrywa obraz BLE tak samo jak AnnePro2-Tools, czyli kasuje pod bazą z bootloadera (0x4000) i zapisuje po 32 B (`06-obinskit-i-bootloader.md` §4), ale AnnePro2-Tools z obrazem BLE nikt jeszcze nie uruchamiał. Jeśli nowy obraz zawiesi układ BLE przy starcie, zanim ten zacznie obsługiwać UART, to powrót do fabrycznego `ap2_c18_0205_ble.bin` tą samą drogą zależy od tego, czy bootloader BLE sam przechodzi w IAP, czego nie ustalono (`10-niewiadome.md` §4); w najgorszym razie zostaje programator CC Debugger.
+Wgrywanie: ObinsKit wgrywa obraz BLE tak samo jak AnnePro2-Tools, czyli kasuje pod bazą z bootloadera (0x4000) i zapisuje po 32 B (`06-obinskit-i-bootloader.md` §4), a AnnePro2-Tools wgrało obraz z łatką bez problemu (2026-12-18). Jeśli nowy obraz zawiesi układ BLE przy starcie, zanim ten zacznie obsługiwać UART, to powrót do fabrycznego `ap2_c18_0205_ble.bin` tą samą drogą zależy od tego, czy bootloader BLE sam przechodzi w IAP, czego nie ustalono (`10-niewiadome.md` §4); w najgorszym razie zostaje programator CC Debugger.
