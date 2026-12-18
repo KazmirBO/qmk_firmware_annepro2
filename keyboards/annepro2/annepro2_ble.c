@@ -53,7 +53,7 @@ static host_driver_t ap2_ble_driver = {ap2_ble_leds, ap2_ble_keyboard, NULL, ap2
  *   [len hi]
  *   [0x00]       always zero; the BLE MCU does not check this byte
  *   [0x7d]       sync end
- *   [cmd]        command group: 0x01=GLOBAL, 0x02=FW, 0x10=KEYBOARD, 0x40=BLE
+ *   [cmd]        command group: 0x01=GLOBAL, 0x02=FW, 0x10=KEYBOARD, 0x40=BLE, 0x60=MOUSE (AP2_BLE_MOUSE)
  *   [sub]        specific command within the group
  *   [data...]    optional payload bytes
  *
@@ -78,6 +78,7 @@ enum {
     BLE_BLE_DISCONNECT  = 0x02, /* end the link to the connected host, or stop advertising; no reply */
     BLE_BLE_CONNECT     = 0x04, /* connect to the device bonded on a slot */
     BLE_BLE_UNPAIR      = 0x05, /* delete the bonds of all slots; with a host connected, only once the link ends */
+    BLE_MOUSE_REPORT    = 0x04, /* buttons, x, y, wheel, pan: input report 5 of a patched BLE firmware */
 };
 
 #define BLE_TX_HEADER_SIZE 8
@@ -317,7 +318,17 @@ static uint8_t ap2_ble_leds(void) {
     return ble_capslock << 1;
 }
 
+#ifdef AP2_BLE_MOUSE
+/* The stock BLE 2.05 has no mouse report and drops group 0x60 (docs/05-ble.md section 4.3), so the mouse needs a
+ * Bluetooth MCU firmware patched with input report 5 (5 bytes) behind 60 04. */
+_Static_assert(sizeof(mouse_xy_report_t) == 1 && sizeof(mouse_hv_report_t) == 1, "AP2_BLE_MOUSE sends 8-bit axes");
+static void ap2_ble_mouse(report_mouse_t *report) {
+    const uint8_t data[5] = {report->buttons, (uint8_t)report->x, (uint8_t)report->y, (uint8_t)report->v, (uint8_t)report->h};
+    BLE_SEND_ARRAY(BLE_CMD_MOUSE, BLE_MOUSE_REPORT, data);
+}
+#else
 static void ap2_ble_mouse(report_mouse_t *report) {}
+#endif
 
 static inline uint8_t CONSUMER2AP2(uint16_t usage) {
     switch (usage) {

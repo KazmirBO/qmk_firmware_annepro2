@@ -92,3 +92,7 @@
 #ifdef AP2_DEVICE_RECORD_ADDR
 #    define AP2_BLE_SERIAL
 #endif
+
+/* Send the mouse keys to the Bluetooth MCU as 60 04 frames. The stock BLE 2.05 drops them (it has no mouse report);
+ * a BLE firmware patched with tools/ble_mouse_patch.py turns them into input report 5. */
+#define AP2_BLE_MOUSE

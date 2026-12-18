@@ -17,6 +17,7 @@
 #define AP2_BT_SWITCH
 #define AP2_BLE_BATTERY
 #define AP2_BLE_SERIAL
+#define AP2_BLE_MOUSE
 
 /* On the keyboard this is the flash address 0x3E00 (c18/config.h). A host process cannot read that address, so the
  * device record is a block of memory the test fills; the sources read it at AP2_DEVICE_RECORD_ADDR + 8. */
